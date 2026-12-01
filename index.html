@@ -6,7 +6,7 @@
 <title>Board Builder</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Amatic+SC:wght@400;700&family=Bangers&family=Bebas+Neue&family=Caveat:wght@400;700&family=Fredoka:wght@400;600;700&family=Inter:wght@400;500;600&family=Lobster&family=Luckiest+Guy&family=Pacifico&family=Permanent+Marker&family=Playfair+Display:ital,wght@0,400;0,700;1,400;1,700&family=Poppins:ital,wght@0,400;0,700;1,400;1,700&family=Righteous&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alfa+Slab+One&family=Anton&family=Archivo+Black&family=Chewy&family=Kaushan+Script&family=Oswald:wght@400;700&family=Satisfy&family=Sniglet:wght@400;800&family=Amatic+SC:wght@400;700&family=Bangers&family=Bebas+Neue&family=Caveat:wght@400;700&family=Fredoka:wght@400;600;700&family=Inter:wght@400;500;600&family=Lobster&family=Luckiest+Guy&family=Pacifico&family=Permanent+Marker&family=Playfair+Display:ital,wght@0,400;0,700;1,400;1,700&family=Poppins:ital,wght@0,400;0,700;1,400;1,700&family=Righteous&display=swap">
 <style>
 /* VOICE: calm, compact craft tool; the board is the star, controls stay quiet
    IDEA: a cork bulletin board hanging on a soft gallery wall
@@ -67,6 +67,8 @@ h2{font:600 15px/1.2 Fredoka,sans-serif;margin:0 0 8px;letter-spacing:.01em}
 .btn[aria-pressed=true]{background:var(--accSoft);border-color:var(--acc);color:var(--acc)}
 .bgbox{display:grid;gap:8px;background:var(--soft);border-radius:9px;padding:10px}
 .bgbox .btn{background:var(--panel)}
+.bgbox .btn.pri{background:var(--accBg);border-color:var(--accBg);color:#fff}
+.bgbox .btn.pri:hover:not(:disabled){background:color-mix(in srgb,var(--accBg) 85%,#000)}
 .bgbox .btn[aria-pressed=true]{background:var(--accSoft)}
 .tools{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
 .tools .btn{padding:0 4px}
@@ -171,6 +173,14 @@ h2{font:600 15px/1.2 Fredoka,sans-serif;margin:0 0 8px;letter-spacing:.01em}
             <label class="f">Align<select id="tAlign"><option value="left">Left</option><option value="center">Center</option><option value="right">Right</option></select></label>
           </div>
           <div class="tb"><label><input type="checkbox" id="tBold"><b>Bold</b></label><label><input type="checkbox" id="tItalic"><i>Italic</i></label></div>
+          <input type="file" id="fontFile" accept=".ttf,.otf,.woff,.woff2" hidden>
+          <div class="bgbox" id="cricutBox">
+            <div class="bgh"><b>Cricut cutting</b><span class="tag" id="cuSize"></span></div>
+            <p class="note" id="cuInfo" style="margin:0"></p>
+            <p class="note" id="cuMat" style="margin:0"></p>
+            <label class="f" id="cuShapeL">Cut shape<select id="cuShape"><option value="outline">Letters with outline (as shown)</option><option value="letters">Letters only, no outline</option></select></label>
+            <button class="btn sm pri" id="cuOne">Download SVG for Cricut</button>
+          </div>
         </div>
         <div id="tmOnly" class="stackf">
           <div class="tb"><label><input type="radio" name="tmo" id="tmPortrait">Portrait</label><label><input type="radio" name="tmo" id="tmLandscape">Landscape</label></div>
@@ -284,6 +294,12 @@ h2{font:600 15px/1.2 Fredoka,sans-serif;margin:0 0 8px;letter-spacing:.01em}
         <ul class="list" id="plist"></ul>
         <p class="note">Photos print by default. Tick text if you want it printed too. Shapes and poster spaces never print.</p>
       </section>
+      <section class="card">
+        <h2>Cricut cut files</h2>
+        <ul class="list" id="culist"></ul>
+        <div class="row" style="margin-top:8px"><button class="btn sm pri" id="cuAll">Download all text as one SVG</button></div>
+        <p class="note">Each letter is its own piece, so Design Space spreads them across your mats. In Design Space: Upload → Upload image → pick the SVG. Before cutting, check that its width matches the size here; if not, type it in with the lock on.</p>
+      </section>
       <section class="card stackf">
         <h2 style="margin:0">Paper</h2>
         <div class="g2">
@@ -328,7 +344,8 @@ const TEMPLATES = [
 <script>
 {
 const PAPERS={letter:{n:'Letter',d:'8.5 × 11 in',w:8.5,h:11},legal:{n:'Legal',d:'8.5 × 14 in',w:8.5,h:14},tabloid:{n:'Tabloid',d:'11 × 17 in',w:11,h:17},a4:{n:'A4',d:'210 × 297 mm',w:8.27,h:11.69}};
-const FONTS=['Fredoka','Bebas Neue','Pacifico','Permanent Marker','Bangers','Lobster','Luckiest Guy','Caveat','Righteous','Amatic SC','Playfair Display','Poppins','Georgia','Arial'];
+const FONTS=['Fredoka','Anton','Archivo Black','Alfa Slab One','Oswald','Bebas Neue','Chewy','Sniglet','Luckiest Guy','Bangers','Righteous','Pacifico','Lobster','Kaushan Script','Satisfy','Permanent Marker','Caveat','Amatic SC','Playfair Display','Poppins','Georgia','Arial'];
+const customFonts={};
 const BACKS=[['cork','Cork','#c4955e'],['#ffffff','White'],['#1d1d1f','Black'],['#1f3a68','Navy'],['#a6192e','Red'],['#2f6b3a','Green'],['#f4c430','Yellow'],['#7ec8e3','Sky blue'],['#f2a7c3','Pink'],['#6b4fa0','Purple']];
 const DPI=150;
 const SHAPES={rect:['Rectangle','<rect x="3" y="6" width="18" height="12"/>'],round:['Rounded rectangle','<rect x="3" y="6" width="18" height="12" rx="4"/>'],ellipse:['Circle / oval','<ellipse cx="12" cy="12" rx="9" ry="8"/>'],triangle:['Triangle','<path d="M12 3.5 21.5 20h-19z"/>'],star:['Star','<path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5-4.8-4.6 6.6-.9z"/>'],heart:['Heart','<path d="M12 21C6 17 2.5 13.5 2.5 9a5 5 0 0 1 9.5-2.2A5 5 0 0 1 21.5 9c0 4.5-3.5 8-9.5 12z"/>']};
@@ -373,7 +390,7 @@ function clean(it){const n=(v,d)=>Number.isFinite(+v)?+v:d;const o={id:String(it
       if(ok(it.crop))o.crop=cp(it.crop);if(ok(it.ucrop))o.ucrop=cp(it.ucrop)}}
   else if(o.type==='tmpl'){Object.assign(o,{tw:Math.max(1,n(it.tw,8.5)),th:Math.max(1,n(it.th,11)),orient:it.orient==='landscape'?'landscape':'portrait'});if(it.imgId)o.imgId=String(it.imgId);sizeT(o)}
   else if(o.type==='shape')Object.assign(o,{shape:SHAPES[it.shape]?it.shape:'rect',fill:String(it.fill||'#ffffff'),noFill:!!it.noFill,stroke:String(it.stroke||'#1d1d1f'),strokeW:Math.max(0,n(it.strokeW,0)),radius:Math.max(0,n(it.radius,1)),lock:!!it.lock});
-  else Object.assign(o,{text:String(it.text??''),font:FONTS.includes(it.font)?it.font:'Fredoka',size:Math.max(.1,n(it.size,2)),color:String(it.color||'#000000'),stroke:String(it.stroke||'#ffffff'),strokeW:Math.max(0,n(it.strokeW,0)),bold:!!it.bold,italic:!!it.italic,align:['left','center','right'].includes(it.align)?it.align:'center'});return o}
+  else Object.assign(o,{text:String(it.text??''),font:typeof it.font==='string'&&it.font.trim()?it.font.replace(/["\\]/g,'').slice(0,60):'Fredoka',size:Math.max(.1,n(it.size,2)),color:String(it.color||'#000000'),stroke:String(it.stroke||'#ffffff'),strokeW:Math.max(0,n(it.strokeW,0)),bold:!!it.bold,italic:!!it.italic,align:['left','center','right'].includes(it.align)?it.align:'center'});return o}
 async function unpack(d){await Promise.all(Object.entries(d.imgs||{}).map(([id,src])=>imgs[id]?0:addImgData(id,String(src))));const st=Object.assign(blank(),d.state||{});st.items=(Array.isArray(st.items)?st.items:[]).map(clean).filter(it=>it.type!=='img'||imgs[it.imgId]);
   st.items.forEach(it=>{if(it.type==='tmpl'&&it.imgId&&!imgs[it.imgId])delete it.imgId;if(it.origId&&!imgs[it.origId]){delete it.origId;delete it.crop;delete it.cut}});
   st.trim=!!st.trim;st.trimStyle=['scallop','straight','zigzag'].includes(st.trimStyle)?st.trimStyle:'scallop';st.trimW=clamp(+st.trimW||2,.5,6);st.trimZ=clamp(st.trimZ|0,0,st.items.length);return st}
@@ -529,6 +546,74 @@ async function saveFile(name,blob){
   if(dl){try{await dl.save({filename:name,data:blob});return'saved'}catch(e){const c=e&&e.code;if(c==='declined')return'declined';if(c==='rate_limited')throw new Error('Another download prompt is already open.');if(c==='host_unavailable')throw new Error('This app can’t save files. Open the page in a browser on a computer.');if(c&&!['unavailable','not_granted','capability_disabled','capability_removed'].includes(c))throw new Error(e.message||c)}}
   const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.append(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},5000);return'saved'}
 
+
+/* ---------- Cricut cut files: trace the rendered letters into vector shapes ---------- */
+let cutOutline=load('bb-cutoutline')!=='letters';
+function cutMask(it,ppi,withOutline){const pad=2,W=Math.max(1,Math.ceil(it.w*ppi)+2*pad),H=Math.max(1,Math.ceil(it.h*ppi)+2*pad),c=document.createElement('canvas');c.width=W;c.height=H;
+  const g=c.getContext('2d',{willReadFrequently:true}),t=Object.assign({},it,{color:'#000',stroke:withOutline&&it.strokeW>0?'#000':'rgba(0,0,0,0)'});drawItem(g,t,ppi,pad-it.x*ppi,pad-it.y*ppi);
+  const a=g.getImageData(0,0,W,H).data,m=new Uint8Array(W*H);for(let i=0;i<W*H;i++)m[i]=a[i*4+3]>=128?1:0;return{m,W,H,pad}}
+function pieces(m,W,H){const lab=new Int32Array(W*H),q=new Int32Array(W*H),out=[];let id=0;
+  for(let s0=0;s0<W*H;s0++){if(!m[s0]||lab[s0])continue;id++;let h=0,t=0;q[t++]=s0;lab[s0]=id;let x0=W,y0=H,x1=0,y1=0;
+    while(h<t){const i=q[h++],x=i%W,y=(i-x)/W;if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y;
+      if(x>0&&m[i-1]&&!lab[i-1]){lab[i-1]=id;q[t++]=i-1}if(x<W-1&&m[i+1]&&!lab[i+1]){lab[i+1]=id;q[t++]=i+1}if(y>0&&m[i-W]&&!lab[i-W]){lab[i-W]=id;q[t++]=i-W}if(y<H-1&&m[i+W]&&!lab[i+W]){lab[i+W]=id;q[t++]=i+W}}
+    out.push({w:x1-x0+1,h:y1-y0+1,x0,y0,x1,y1})}return out}
+const MAT_STD=11.5,MAT_LONG=23.5;
+const matClass=p=>{const a=Math.max(p.w,p.h),b=Math.min(p.w,p.h);return b>MAT_STD?2:a>MAT_STD?(a<=MAT_LONG?1:2):0};
+const ciCache=new Map();
+function cricutInfo(it,withOutline){const key=[it.text,it.font,r2(it.size),it.bold,it.italic,r2(it.strokeW),withOutline&&it.strokeW>0,it.align].join('|');let r=ciCache.get(key);if(r)return r;
+  const ppi=clamp(4000/Math.max(it.w,it.h),10,120),{m,W,H}=cutMask(it,ppi,withOutline&&it.strokeW>0),raw=pieces(m,W,H).filter(p=>p.w*p.h/(ppi*ppi)>.002),P=raw.map(p=>({w:p.w/ppi,h:p.h/ppi}));
+  let ux0=1e9,uy0=1e9,ux1=-1,uy1=-1;raw.forEach(p=>{if(p.x0<ux0)ux0=p.x0;if(p.y0<uy0)uy0=p.y0;if(p.x1>ux1)ux1=p.x1;if(p.y1>uy1)uy1=p.y1});const ink=raw.length?{w:(ux1-ux0+1)/ppi,h:(uy1-uy0+1)/ppi}:{w:0,h:0};
+  let worst=null,cls=0;P.forEach(p=>{const c=matClass(p),sz=Math.max(p.w,p.h);if(!worst||c>cls||(c===cls&&sz>Math.max(worst.w,worst.h))){worst=p;cls=c}});
+  mc.font=fontStr(it,100);const mH=mc.measureText('H'),cap=((mH.actualBoundingBoxAscent||72)+0)/100*it.size;
+  r={n:P.length,worst,cls,cap,ink};if(ciCache.size>60)ciCache.clear();ciCache.set(key,r);return r}
+function traceLoops(m,W,H){const W1=W+1,fx=[],fy=[],tx=[],ty=[],head=new Map(),f=(x,y)=>x>=0&&y>=0&&x<W&&y<H&&m[y*W+x]===1;
+  const add=(x0,y0,x1,y1)=>{const i=fx.length;fx.push(x0);fy.push(y0);tx.push(x1);ty.push(y1);const k=y0*W1+x0,a=head.get(k);if(a)a.push(i);else head.set(k,[i])};
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++){if(!m[y*W+x])continue;if(!f(x,y-1))add(x,y,x+1,y);if(!f(x+1,y))add(x+1,y,x+1,y+1);if(!f(x,y+1))add(x+1,y+1,x,y+1);if(!f(x-1,y))add(x,y+1,x,y)}
+  const used=new Uint8Array(fx.length),loops=[];
+  for(let s0=0;s0<fx.length;s0++){if(used[s0])continue;const sx=fx[s0],sy=fy[s0],pts=[[sx,sy]];let cur=s0;
+    for(let guard=0;guard<=fx.length;guard++){used[cur]=1;const vx=tx[cur],vy=ty[cur];if(vx===sx&&vy===sy)break;pts.push([vx,vy]);
+      const dx=tx[cur]-fx[cur],dy=ty[cur]-fy[cur],cand=(head.get(vy*W1+vx)||[]).filter(i=>!used[i]);if(!cand.length)break;
+      let best=cand[0];if(cand.length>1){const rank=i=>{const ex=tx[i]-fx[i],ey=ty[i]-fy[i];return ex===-dy&&ey===dx?0:ex===dx&&ey===dy?1:2};cand.sort((a,b)=>rank(a)-rank(b));best=cand[0]}cur=best}
+    if(pts.length>=4)loops.push(pts)}
+  return loops}
+function simplify(pts,tol){const n=pts.length;if(n<5)return pts;const keep=new Uint8Array(n),P=i=>pts[i%n];let far=0,fd=-1;
+  for(let i=1;i<n;i++){const d=(pts[i][0]-pts[0][0])**2+(pts[i][1]-pts[0][1])**2;if(d>fd){fd=d;far=i}}keep[0]=keep[far]=1;const st=[[0,far],[far,n]];
+  while(st.length){const [a,b]=st.pop(),A=P(a),Bq=P(b),vx=Bq[0]-A[0],vy=Bq[1]-A[1],L=Math.hypot(vx,vy)||1;let md=-1,mi=-1;
+    for(let i=a+1;i<b;i++){const Q=P(i),d=Math.abs(vx*(A[1]-Q[1])-vy*(A[0]-Q[0]))/L;if(d>md){md=d;mi=i}}if(md>tol){keep[mi%n]=1;st.push([a,mi],[mi,b])}}
+  return pts.filter((_,i)=>keep[i])}
+const polyArea=p=>{let a=0;for(let i=0;i<p.length;i++){const q=p[i],r=p[(i+1)%p.length];a+=q[0]*r[1]-r[0]*q[1]}return a/2};
+function inPoly(pt,p){let c=false;for(let i=0,j=p.length-1;i<p.length;j=i++){const a=p[i],b=p[j];if((a[1]>pt[1])!==(b[1]>pt[1])&&pt[0]<(b[0]-a[0])*(pt[1]-a[1])/(b[1]-a[1])+a[0])c=!c}return c}
+const cutColor=c=>{if(!/^#[0-9a-f]{6}$/i.test(c))return'#000000';const v=parseInt(c.slice(1),16),l=(.299*(v>>16)+.587*(v>>8&255)+.114*(v&255))/255;return l>.88?'#000000':c};
+function textPieces(it,withOutline){
+  let ppi=clamp(8000/Math.max(it.w,it.h),60,250);if(it.w*it.h*ppi*ppi>24e6)ppi=Math.sqrt(24e6/(it.w*it.h));
+  const {m,W,H,pad}=cutMask(it,ppi,withOutline&&it.strokeW>0),loops=traceLoops(m,W,H).map(l=>simplify(l,.85)).filter(l=>l.length>=3);
+  const outers=[],holes=[];loops.forEach(l=>{const a=polyArea(l);if(Math.abs(a)<1.5)return;(a>0?outers:holes).push({l,a:Math.abs(a)})});
+  outers.forEach(o=>{o.holes=[];let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;o.l.forEach(([x,y])=>{if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y});o.bb=[x0,y0,x1,y1]});
+  holes.forEach(h=>{const p=h.l[0];let best=null;outers.forEach(o=>{const b=o.bb;if(p[0]<b[0]||p[0]>b[2]||p[1]<b[1]||p[1]>b[3])return;if(inPoly([p[0]+.01,p[1]+.01],o.l)&&(!best||o.a<best.a))best=o});if(best)best.holes.push(h.l)});
+  const toIn=([x,y])=>[(x-pad)/ppi+it.x,(y-pad)/ppi+it.y];
+  return outers.map(o=>({rings:[o.l,...o.holes].map(r=>r.map(toIn))}))}
+function buildSVG(items,withOutline){
+  const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]),num=v=>String(Math.round(v*1000)/1000);
+  const all=items.map(it=>({it,P:textPieces(it,withOutline)}));let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9,n=0;
+  all.forEach(a=>a.P.forEach(p=>{n++;p.rings[0].forEach(([x,y])=>{if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y})}));
+  if(!n)return{svg:'',n:0,W:0,H:0};const W=x1-x0,H=y1-y0,ring=r=>'M'+r.map(([x,y])=>num(x-x0)+' '+num(y-y0)).join('L')+'Z';
+  const groups=all.map(({it,P})=>{const col=cutColor(withOutline&&it.strokeW>0?it.stroke:it.color);
+    return `<g><title>${esc(label(it))}</title>${P.map(p=>`<path fill="${col}" fill-rule="evenodd" d="${p.rings.map(ring).join('')}"/>`).join('')}</g>`}).join('\n');
+  return{svg:`<?xml version="1.0" encoding="UTF-8"?>\n<svg xmlns="http://www.w3.org/2000/svg" width="${num(W)}in" height="${num(H)}in" viewBox="0 0 ${num(W)} ${num(H)}">\n${groups}\n</svg>\n`,n,W,H}}
+async function downloadCut(items,name){if(!items.length)return;toast('Making the cut file…');await tick();
+  try{const r=buildSVG(items,cutOutline);if(!r.n){toast('No letters to cut. Type some text first.');return}
+    const res=await saveFile(name,new Blob([r.svg],{type:'image/svg+xml'}));if(res!=='declined')toast(`Saved ${r.n} piece${r.n>1?'s':''}, ${fmt(r2(r.W))} × ${fmt(r2(r.H))} in overall.`)}
+  catch(e){toast('Couldn’t make the cut file: '+(e&&e.message||e))}}
+let cuT=0;function updateCricut(){clearTimeout(cuT);cuT=setTimeout(()=>{const it=getSel();if(!it||it.type!=='text')return;
+  const wo=cutOutline&&it.strokeW>0,I=cricutInfo(it,wo);$('cuSize').textContent=I.n?`${fmt(r2(I.ink.w))} × ${fmt(r2(I.ink.h))} in`:'';
+  $('cuShapeL').hidden=!(it.strokeW>0);setV('cuShape',cutOutline?'outline':'letters');
+  $('cuInfo').textContent=I.n?`Cut size ${fmt(r2(I.ink.w))} × ${fmt(r2(I.ink.h))} in, measured around the letters, the same way Design Space measures. Capital letters are ${fmt(r2(I.cap))} in tall. ${I.n} piece${I.n>1?'s':''} to cut; biggest is ${fmt(r2(I.worst.w))} × ${fmt(r2(I.worst.h))} in.`:'Type some text to see cut sizes.';
+  const mt=$('cuMat');mt.textContent=!I.n?'':I.cls===0?'Every piece fits a 12 × 12 in mat.':I.cls===1?'At least one piece is longer than 11.5 in, so use a 12 × 24 in mat, or make the text smaller.':'At least one piece is too big for any Cricut mat. Make the text smaller or split it into more lines.';
+  mt.className='note'+(I.cls?' warn':'')},90)}
+function cricutList(){const ul=$('culist');ul.textContent='';const T=S.items.filter(i=>i.type==='text'&&String(i.text).trim());$('cuAll').disabled=!T.length;
+  if(!T.length){const li=el('li','empty');li.textContent='No text on the board yet.';ul.append(li);return}
+  [...T].reverse().forEach(it=>{const li=el('li'),b=el('button','nm'),t=el('span','tag');b.textContent=label(it);b.onclick=()=>{sel=it.id;switchTab('edit');ui()};
+    const I=cricutInfo(it,cutOutline&&it.strokeW>0);t.textContent=`${fmt(r2(I.ink.w))} × ${fmt(r2(I.ink.h))} in · caps ${fmt(r2(I.cap))} in`;li.append(b,t);ul.append(li)})}
 /* ---------- panels ---------- */
 function setV(id,v){const e=$(id);if(document.activeElement!==e)e.value=v}
 function dpiOf(it){const im=imgs[it.imgId];return im?Math.round(Math.min(im.w/it.w,im.h/it.h)):0}
@@ -541,7 +626,7 @@ function selPanel(){
   if(it.type==='shape'){setV('shKind',it.shape);setV('shFill',it.fill);$('shNoFill').checked=it.noFill;$('shFill').disabled=it.noFill;setV('shStroke',it.stroke);setV('shStrokeW',r2(it.strokeW));setV('shRadius',r2(it.radius));$('shRadiusL').hidden=it.shape!=='round'}
   if(it.type==='img'){$('bgRestore').disabled=!it.origId;$('bgState').textContent=it.cut?'Edited':'Original';setV('bgTol',it.bgTol||30);$('bgTolV').textContent=it.bgTol||30;document.querySelector('[data-tool=restore]').disabled=!it.origId;setV('brushSz',brushIn);$('brushV').textContent=fmt(brushIn)+' in';$('toolNote').textContent=NOTES[tool||'none']}
   if(it.type==='img'){const d=dpiOf(it),e=$('sDpi');e.textContent=d>=150?`Sharp: prints at about ${d} dpi.`:d>=75?`Prints at about ${d} dpi. Looks good from a few feet away.`:`Only about ${d} dpi at this size, so it may look blocky up close. Use a bigger photo or make it smaller.`;e.className='note'+(d<75?' warn':'')}
-  else if(it.type==='text'){setV('tText',it.text);setV('tFont',it.font);setV('tSize',r2(it.size));setV('tColor',it.color);setV('tStroke',it.stroke);setV('tStrokeW',r2(it.strokeW));$('tBold').checked=it.bold;$('tItalic').checked=it.italic;setV('tAlign',it.align)}}
+  else if(it.type==='text'){updateCricut();setV('tText',it.text);setV('tFont',it.font);setV('tSize',r2(it.size));setV('tColor',it.color);setV('tStroke',it.stroke);setV('tStrokeW',r2(it.strokeW));$('tBold').checked=it.bold;$('tItalic').checked=it.italic;setV('tAlign',it.align)}}
 function itemRow(it,counts){
   const li=el('li');if(it.id===sel)li.className='on';const b=el('button','nm');b.textContent=label(it);b.onclick=()=>{sel=it.id;switchTab('edit');ui()};
   const t=el('span','tag');t.textContent=counts?`${counts[it.id]||0} sheet${counts[it.id]===1?'':'s'}`:(it.type==='text'?'Text':`${it.type==='shape'?'Shape · ':it.type==='tmpl'?'Poster · ':''}${r1(it.w)}×${r1(it.h)} in`);
@@ -550,6 +635,7 @@ function fillList(ul,counts){ul.textContent='';const list=counts?S.items.filter(
   if(counts){[...list].reverse().forEach(it=>ul.append(itemRow(it,counts)));return}
   const Z=tz(),showB=S.trim&&!counts;for(let i=S.items.length-1;i>=-1;i--){if(showB&&i===Z-1){const li=el('li','brow'),b=el('button','nm'),t=el('span','tag');b.textContent='Border';b.onclick=()=>switchTab('board');t.textContent=Z?'Items below are behind it':'Behind everything';li.append(b,t);ul.append(li)}if(i>=0)ul.append(itemRow(S.items[i],counts))}}
 function printPanel(){
+  cricutList();
   const J=jobs(),counts={};J.forEach(p=>p.items.forEach(it=>{if(P.mode==='item'||hits(p,it))counts[it.id]=(counts[it.id]||0)+1}));fillList($('plist'),counts);
   const n=J.length,pp=PAPERS[P.paper]||PAPERS.letter;$('psum').textContent=n?`${n} sheet${n>1?'s':''} of ${pp.n} paper`:'Nothing to print yet';
   $('psub').textContent=n?(P.guide?'Plus an assembly guide page. ':'')+'Blue boxes on the board show each sheet.':'Tick “Print” on the photos and text you want on paper.';
@@ -767,7 +853,7 @@ edit('shKind',(it,e)=>{it.shape=e.value;selPanel()},false);edit('shFill',(it,e)=
 edit('shStroke',(it,e)=>{it.stroke=e.value});edit('shStrokeW',(it,e)=>{const v=nv(e);if(v!=null&&v>=0)it.strokeW=Math.min(v,Math.min(it.w,it.h)/2)});
 edit('shRadius',(it,e)=>{const v=nv(e);if(v!=null&&v>=0)it.radius=v});
 edit('sLock',(it,e)=>{it.lock=e.checked},false);edit('sPrint',(it,e)=>{it.print=e.checked},false);
-edit('tText',(it,e)=>{it.text=e.value});edit('tFont',(it,e)=>{it.font=e.value});edit('tAlign',(it,e)=>{it.align=e.value});
+edit('tText',(it,e)=>{it.text=e.value});edit('tFont',(it,e)=>{if(e.value==='__upload__'){e.value=it.font;$('fontFile').click();return}it.font=e.value});edit('tAlign',(it,e)=>{it.align=e.value});
 edit('tSize',(it,e)=>{const v=nv(e);if(v!=null&&v>=.1)it.size=v});edit('tColor',(it,e)=>{it.color=e.value});edit('tStroke',(it,e)=>{it.stroke=e.value});
 edit('tStrokeW',(it,e)=>{const v=nv(e);if(v!=null&&v>=0)it.strokeW=v});edit('tBold',(it,e)=>{it.bold=e.checked},false);edit('tItalic',(it,e)=>{it.italic=e.checked},false);
 $('aFit').onclick=()=>{const it=getSel();if(!it||it.type==='tmpl')return;const pad=S.trim?trimIn()+.25:.5,aw=B.width-2*pad,ah=B.height-2*pad,k=Math.min(aw/it.w,ah/it.h);
@@ -803,7 +889,21 @@ $('tmFile').onchange=async e=>{const f=e.target.files[0];e.target.value='';const
 $('tmImgDel').onclick=()=>{const it=getSel();if(it&&it.type==='tmpl'&&it.imgId){delete it.imgId;commit()}};
 $('aDup').onclick=dup;$('aDel').onclick=del;$('undo').onclick=undo;$('redo').onclick=redo;
 $('addImg').onclick=()=>$('file').click();$('file').onchange=e=>{const f=[...e.target.files];e.target.value='';importFiles(f)};$('addText').onclick=addText;
-$('tFont').append(...FONTS.map(f=>{const o=new Option(f,f);o.style.fontFamily=`"${f}"`;return o}));
+function fillFonts(){const sel0=$('tFont');sel0.textContent='';const add=(f,lab)=>{const o=new Option(lab||f,f);if(!lab)o.style.fontFamily=`"${f}"`;sel0.add(o)};
+  FONTS.forEach(f=>add(f));const cf=Object.keys(customFonts);if(cf.length){const og=document.createElement('optgroup');og.label='Your fonts';cf.forEach(f=>{const o=new Option(f,f);o.style.fontFamily=`"${f}"`;og.append(o)});sel0.append(og)}
+  add('__upload__','+ Upload a font file\u2026');const it=getSel();if(it&&it.type==='text')sel0.value=it.font}
+fillFonts();
+async function registerFont(name,src){try{const ff=new FontFace(name,`url(${src})`);await ff.load();document.fonts.add(ff);customFonts[name]=src;return true}catch(e){return false}}
+async function saveFonts(){await idbPut('__fonts__',Object.assign({},customFonts))}
+async function loadFonts(){const d=await idbGet('__fonts__');if(d&&typeof d==='object')for(const [n,src] of Object.entries(d))await registerFont(String(n).replace(/["\\]/g,'').slice(0,60),String(src));fillFonts()}
+$('fontFile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;const name=(f.name.replace(/\.[^.]+$/,'').replace(/["\\]/g,'').trim()||'My font').slice(0,60);
+  toast('Loading font\u2026');let src;try{src=await readURL(f)}catch(_){toast('Couldn\u2019t read that font file.');return}
+  if(!await registerFont(name,src)){toast('That file didn\u2019t load as a font. Use a .ttf, .otf, .woff or .woff2 file.');return}
+  await saveFonts();fillFonts();ciCache.clear();const it=getSel();if(it&&it.type==='text'){it.font=name;measure(it);commit()}toast(`Added the font \u201c${name}\u201d. Only upload fonts you\u2019re allowed to use.`)};
+$('cuShape').onchange=e=>{cutOutline=e.target.value==='outline';store('bb-cutoutline',cutOutline?'outline':'letters');updateCricut()};
+$('cuOne').onclick=()=>{const it=getSel();if(it&&it.type==='text')downloadCut([it],slug(label(it)||'text')+'-cricut.svg')};
+$('cuAll').onclick=()=>downloadCut(S.items.filter(i=>i.type==='text'&&String(i.text).trim()),slug(keyOf())+'-text-cricut.svg');
+if(document.fonts&&document.fonts.addEventListener)document.fonts.addEventListener('loadingdone',()=>{ciCache.clear();updateCricut()});
 $('backs').append(...BACKS.map(([v,n,c])=>{const b=el('button');b.dataset.v=v;b.title=n;b.setAttribute('aria-label',n+' backing');b.style.background=v==='cork'?`url(${corkTile.toDataURL()}) center/90px`:v;if(!c)b.style.backgroundColor=v;b.onclick=()=>{S.back=v;commit()};return b}));
 $('trimOn').onchange=e=>{S.trim=e.target.checked;commit()};$('trimStyle').onchange=e=>{S.trimStyle=e.target.value;commit()};
 $('trimW').oninput=e=>{const v=nv(e.target);if(v!=null&&v>=.5){S.trimW=clamp(v,.5,6);draw()}};$('trimW').onchange=()=>commit();$('trimColor').oninput=e=>{S.trimColor=e.target.value;draw()};$('trimColor').onchange=()=>commit();
@@ -835,11 +935,12 @@ document.addEventListener('paste',e=>{pasteSeen=true;if(!S)return;const cd=e.cli
   if(clip&&!txt){e.preventDefault();pasteClip()}});
 $('aCopy').onclick=()=>{if(copySel())toast('Copied. Use Paste in the toolbar or Ctrl+V.')};
 $('pasteBtn').onclick=pasteClip;
-$('saveJ').onclick=async()=>{const d=Object.assign(pack(),{app:'board-builder',hall:halls[hallI].name,board:B.name,width:B.width,height:B.height});
+$('saveJ').onclick=async()=>{const d=Object.assign(pack(),{app:'board-builder',hall:halls[hallI].name,board:B.name,width:B.width,height:B.height});const uf={};S.items.forEach(it=>{if(it.type==='text'&&customFonts[it.font])uf[it.font]=customFonts[it.font]});if(Object.keys(uf).length)d.fonts=uf;
   try{const r=await saveFile(slug(keyOf())+'-design.json',new Blob([JSON.stringify(d)],{type:'application/json'}));if(r!=='declined')toast('Design file saved.')}catch(e){toast(e.message||'Couldn’t save the file.')}};
 $('openJ').onclick=()=>$('jfile').click();
 $('jfile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
   try{const d=JSON.parse(await f.text());if(!d||!d.state||!Array.isArray(d.state.items))throw 0;
+    if(d.fonts&&typeof d.fonts==='object'){let added=false;for(const [n,src] of Object.entries(d.fonts)){const nm=String(n).replace(/["\\]/g,'').slice(0,60);if(!customFonts[nm]&&await registerFont(nm,String(src)))added=true}if(added){await saveFonts();fillFonts()}}
     const hi=halls.findIndex(h=>h.name===d.hall),bi=hi>=0?halls[hi].boards.findIndex(b=>b.name===d.board):-1;if(bi>=0){hallI=hi;boardI=bi;fillSelects()}
     B=halls[hallI].boards[boardI];++loadTok;$('dims').textContent=`${fmt(B.width)} × ${fmt(B.height)} in (${fmt(B.width/12)} × ${fmt(B.height/12)} ft)`;
     const before=S?JSON.stringify(S):null;S=await unpack(d);sel=null;fut=[];hist=before&&bi<0?[before]:[];last=JSON.stringify(S);S.items.forEach(it=>{if(it.type==='text')ensureFont(it)});autosave();fit(true);ui();
@@ -865,7 +966,7 @@ let fitRaf=0;const queueFit=force=>{cancelAnimationFrame(fitRaf);fitRaf=requestA
 const wrapRO=new ResizeObserver(()=>queueFit(false));wrapRO.observe(wrap);addEventListener('resize',()=>queueFit(true));
 if(!halls.length){$('dims').textContent='No halls set up yet';}
 else{const ls=load('bb-last');if(ls){const hi=halls.findIndex(h=>h.name===ls.hall);if(hi>=0){hallI=hi;const bi=halls[hi].boards.findIndex(b=>b.name===ls.board);boardI=bi>=0?bi:0}}
-  fillSelects();openBoard();if(document.fonts)document.fonts.ready.then(()=>{if(S){S.items.forEach(it=>{if(it.type==='text')measure(it)});draw()}})}
+  fillSelects();loadFonts().then(()=>openBoard());if(document.fonts)document.fonts.ready.then(()=>{if(S){S.items.forEach(it=>{if(it.type==='text')measure(it)});draw()}})}
 }
 </script>
 </body>
