@@ -184,8 +184,8 @@ h2{font:600 15px/1.2 Fredoka,sans-serif;margin:0 0 8px;letter-spacing:.01em}
         </div>
         <div id="tmOnly" class="stackf">
           <div class="tb"><label><input type="radio" name="tmo" id="tmPortrait">Portrait</label><label><input type="radio" name="tmo" id="tmLandscape">Landscape</label></div>
-          <div class="row"><button class="btn sm" id="tmImg">Show the poster's image</button><button class="btn sm" id="tmImgDel">Remove image</button><input type="file" id="tmFile" accept="image/*" hidden></div>
-          <p class="note" style="margin:0">Space saved for a printed poster. It stays this exact size, so you can design around it.</p>
+          <div class="row"><button class="btn sm" id="tmImg">Show the poster's image</button><button class="btn sm" id="tmImgDel">Remove image</button><input type="file" id="tmFile" accept="image/*,application/pdf,.pdf" hidden></div>
+          <p class="note" style="margin:0">Space saved for a printed poster. It stays this exact size, so you can design around it. The image can be a photo or a PDF (the first page is used).</p>
         </div>
         <div id="shpOnly" class="stackf">
           <div class="g2">
@@ -884,8 +884,20 @@ function addTemplate(t){const it=clean({type:'tmpl',name:String(t.name),tw:+t.wi
 function setOrient(o){const it=getSel();if(!it||it.type!=='tmpl'||it.orient===o)return;const cx=it.x+it.w/2,cy=it.y+it.h/2;it.orient=o;sizeT(it);it.x=cx-it.w/2;it.y=cy-it.h/2;commit()}
 $('tmPortrait').onchange=()=>setOrient('portrait');$('tmLandscape').onchange=()=>setOrient('landscape');
 $('tmImg').onclick=()=>$('tmFile').click();
+/* PDF posters: the PDF reader (pdf.js) only loads when someone picks a PDF */
+const PDFJS_BASE='https://cdn.jsdelivr.net/npm/pdfjs-dist@6.2.108/build/';let pdfjsP=null;
+function loadPdfJs(){if(!pdfjsP)pdfjsP=(async()=>{const lib=await import(PDFJS_BASE+'pdf.min.mjs');
+  try{if(!globalThis.pdfjsWorker)globalThis.pdfjsWorker=await import(PDFJS_BASE+'pdf.worker.min.mjs')}catch(_){}lib.GlobalWorkerOptions.workerSrc=PDFJS_BASE+'pdf.worker.min.mjs';return lib})().catch(err=>{pdfjsP=null;throw err});return pdfjsP}
+async function pdfToImage(file){let lib;try{lib=await loadPdfJs()}catch(_){throw new Error('reader')}
+  const doc=await lib.getDocument({data:new Uint8Array(await file.arrayBuffer()),isEvalSupported:false}).promise;
+  try{const page=await doc.getPage(1),v1=page.getViewport({scale:1}),scale=Math.min(6,3300/Math.max(v1.width,v1.height)),vp=page.getViewport({scale}),c=document.createElement('canvas');
+    c.width=Math.ceil(vp.width);c.height=Math.ceil(vp.height);const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);
+    await page.render({canvasContext:g,canvas:c,viewport:vp}).promise;return{src:c.toDataURL('image/jpeg',.9),pages:doc.numPages}}finally{try{doc.destroy()}catch(_){}}}
+const isPdf=f=>f.type==='application/pdf'||/\.pdf$/i.test(f.name||'');
 $('tmFile').onchange=async e=>{const f=e.target.files[0];e.target.value='';const it=getSel();if(!f||!it||it.type!=='tmpl')return;
-  try{const src=await readURL(f),id=uid();if(!await addImgData(id,src))throw 0;it.imgId=id;commit()}catch(_){toast('Couldn\u2019t open that image. Try JPG or PNG.')}};
+  if(isPdf(f)){toast('Reading the PDF\u2026');try{const r=await pdfToImage(f),id=uid();if(!await addImgData(id,r.src))throw 0;it.imgId=id;commit();toast(r.pages>1?`Showing page 1 of ${r.pages}.`:'Poster PDF added.')}
+    catch(err){toast(err&&err.message==='reader'?'Couldn\u2019t load the PDF reader. Check your internet connection and try again.':'Couldn\u2019t open that PDF. Try saving it as an image (PNG or JPG) instead.')}return}
+  try{const src=await readURL(f),id=uid();if(!await addImgData(id,src))throw 0;it.imgId=id;commit()}catch(_){toast('Couldn\u2019t open that file. Use a PDF, JPG or PNG.')}};
 $('tmImgDel').onclick=()=>{const it=getSel();if(it&&it.type==='tmpl'&&it.imgId){delete it.imgId;commit()}};
 $('aDup').onclick=dup;$('aDel').onclick=del;$('undo').onclick=undo;$('redo').onclick=redo;
 $('addImg').onclick=()=>$('file').click();$('file').onchange=e=>{const f=[...e.target.files];e.target.value='';importFiles(f)};$('addText').onclick=addText;
